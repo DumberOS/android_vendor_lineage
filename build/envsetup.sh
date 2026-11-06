@@ -1,3 +1,14 @@
+# Use the ROM build target, not the vendor-derived ro.product.device.
+# Recovery on an older image may still publish the previous property name.
+function __dumberos_device_name() {
+    local device_name
+    device_name=$(adb shell getprop ro.build.product | tr -d '\r')
+    if [ -z "$device_name" ]; then
+        device_name=$(adb shell getprop ro.lineage.device | tr -d '\r')
+    fi
+    printf '%s\n' "$device_name"
+}
+
 function __print_lineage_functions_help() {
 cat <<EOF
 Additional LineageOS functions:
@@ -103,7 +114,7 @@ function eat()
         echo "Waiting for device..."
         adb wait-for-device-recovery
         echo "Found device"
-        if (adb shell getprop ro.lineage.device | grep -q "$LINEAGE_BUILD"); then
+        if (__dumberos_device_name | grep -q "$LINEAGE_BUILD"); then
             echo "Rebooting to sideload for install"
             adb reboot sideload-auto-reboot
             adb wait-for-sideload
@@ -380,7 +391,7 @@ function installboot()
     adb wait-for-device-recovery
     adb root
     adb wait-for-device-recovery
-    if (adb shell getprop ro.lineage.device | grep -q "$LINEAGE_BUILD");
+    if (__dumberos_device_name | grep -q "$LINEAGE_BUILD");
     then
         adb push $OUT/boot.img /cache/
         adb shell dd if=/cache/boot.img of=$PARTITION
@@ -418,7 +429,7 @@ function installrecovery()
     adb wait-for-device-recovery
     adb root
     adb wait-for-device-recovery
-    if (adb shell getprop ro.lineage.device | grep -q "$LINEAGE_BUILD");
+    if (__dumberos_device_name | grep -q "$LINEAGE_BUILD");
     then
         adb push $OUT/recovery.img /cache/
         adb shell dd if=/cache/recovery.img of=$PARTITION
@@ -802,7 +813,7 @@ function dopush()
         echo "Device Found."
     fi
 
-    if (adb shell getprop ro.lineage.device | grep -q "$LINEAGE_BUILD") || [ "$FORCE_PUSH" = "true" ];
+    if (__dumberos_device_name | grep -q "$LINEAGE_BUILD") || [ "$FORCE_PUSH" = "true" ];
     then
     # retrieve IP and PORT info if we're using a TCP connection
     TCPIPPORT=$(adb devices \

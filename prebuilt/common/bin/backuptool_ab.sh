@@ -28,6 +28,14 @@ preserve_addon_d() {
   if [ -d /system/addon.d/ ]; then
     mkdir -p /postinstall/tmp/addon.d/
     cp -a /system/addon.d/* /postinstall/tmp/addon.d/
+    # Migrate the ROM-owned hosts backup script when updating older images.
+    if [ -f /postinstall/tmp/addon.d/50-lineage.sh ]; then
+      if [ ! -e /postinstall/tmp/addon.d/50-dumberos.sh ]; then
+        mv /postinstall/tmp/addon.d/50-lineage.sh /postinstall/tmp/addon.d/50-dumberos.sh
+      else
+        rm -f /postinstall/tmp/addon.d/50-lineage.sh
+      fi
+    fi
 
     # Discard any version 1 script, as it is not compatible with a/b
     for f in /postinstall/tmp/addon.d/*sh; do
@@ -56,7 +64,7 @@ if [ ! -r /system/build.prop ]; then
   echo "Backup/restore is not possible. Partition is probably empty"
   return 1
 fi
-if ! grep -q "^ro.lineage.version=$V.*" /system/build.prop; then
+if ! grep -q -e "^ro.dumberos.version=$V.*" -e "^ro.lineage.version=$V.*" /system/build.prop; then
   echo "Backup/restore is not possible. Incompatible ROM version: $V"
   return 2
 fi
